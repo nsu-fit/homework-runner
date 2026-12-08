@@ -1,0 +1,16 @@
+name: Independent check
+on:
+  push:
+    branches: ['check/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run request
+        run: python3 runner/check.py
