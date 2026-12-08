@@ -1,0 +1,4 @@
+set -eu
+cd clojure-tasks
+export CLASSPATH=src
+clojure -e '(require (quote clojure-tasks.task-c6)) (let [routes {:a {:b {:price 2 :tickets 2} :c {:price 9 :tickets 1}} :b {:c {:price 3 :tickets 2}}} n (clojure-tasks.task-c6/make-network routes) book clojure-tasks.task-c6/book!] (let [r (book n :a :c 1000)] (prn r) (assert (= [:a :b :c] (:route r))) (assert (= 5 (:price r)))) (assert (= :booked (:status (book n :a :c 1000)))) (assert (= 9 (:price (book n :a :c 1000)))) (assert (= :unavailable (:status (book n :a :c 1000)))) (assert (= :timeout (:status (book n :a :c 0)))) (let [r (clojure-tasks.task-c6/simulate routes (repeat 15 [:a :c]) 1000)] (prn (dissoc r :bookings)) (assert (= 3 (get-in r [:statuses :booked]))) (assert (= 12 (get-in r [:statuses :unavailable]))) (assert (every? zero? (mapcat vals (vals (:remaining r))))))) (shutdown-agents)'
