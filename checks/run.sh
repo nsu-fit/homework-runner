@@ -37,3 +37,12 @@ if run --run divide --arg 1 --arg 0 > /tmp/div 2>&1; then exit 1; fi
 cat /tmp/div
 grep 'ArithmeticException' /tmp/div
 echo 'Independent JVM and runtime-asserts checks passed'
+
+cat >/tmp/logic.funny <<'EOF'
+function logical(a:int) returns r:int { assert a + 1 > a; r=a; }
+EOF
+echo 'Logical integer boundary: mathematical predicate a+1>a at MAX_INT'
+set +e
+java -Xverify:all -cp '/usr/share/java/*:/tmp/main' funny.CompileMain /tmp/logic.funny --class-name Logic --out /tmp/out --runtime-asserts --run logical --arg 2147483647
+echo "logic exit=$?"
+set -e
