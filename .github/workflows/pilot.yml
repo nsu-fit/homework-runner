@@ -1,0 +1,24 @@
+name: Toolchain pilot
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Install available toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clojure spin gcc
+      - name: Clojure smoke test
+        run: clojure -e '(assert (= 6 (reduce + [1 2 3])))'
+      - name: Spin smoke test
+        run: |
+          printf 'init { assert(1 == 1) }\n' > smoke.pml
+          spin -a smoke.pml
+          gcc -o pan pan.c
+          ./pan | tee spin.log
+          grep -E 'errors: 0' spin.log
