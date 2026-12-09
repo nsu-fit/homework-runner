@@ -7,7 +7,7 @@ req = json.loads((root / "request.json").read_text())
 repo, sha, profile = (req[k] for k in ("repository", "commit", "profile"))
 assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
 assert re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", sha)
-assert profile in {"clojure", "formal", "java", "haskell", "typescript", "go", "python"}
+assert profile in {"clojure", "formal", "nusmv", "java", "haskell", "typescript", "go", "python"}
 with tempfile.TemporaryDirectory() as tmp:
     src = pathlib.Path(tmp) / "src"
     subprocess.run(["git", "init", "--object-format="+("sha256" if len(sha)==64 else "sha1"), str(src)], check=True)
