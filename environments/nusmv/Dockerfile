@@ -1,5 +1,5 @@
 FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y --no-install-recommends spin gcc z3 python3 curl ca-certificates xz-utils libgmp10 libreadline8t64 libncurses6 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends spin gcc z3 python3 curl ca-certificates xz-utils libgmp10 libreadline8t64 libncurses6 libxml2 libstdc++6 && rm -rf /var/lib/apt/lists/*
 RUN set -eu; cd /tmp; \
     file=NuSMV-2.7.1-linux64.tar.xz; \
     url=https://nusmv.fbk.eu/distrib/2.7.1; \
@@ -12,4 +12,4 @@ RUN set -eu; cd /tmp; \
     test -n "$bin"; ln -s "$bin" /usr/local/bin/NuSMV; \
     rm "$file" "$file.sha256sum"; \
     printf 'MODULE main\nVAR x : boolean;\nASSIGN init(x) := FALSE; next(x) := !x;\nCTLSPEC EF x\n' >/tmp/smoke.smv; \
-    NuSMV /tmp/smoke.smv | grep 'is true'; rm /tmp/smoke.smv
+    NuSMV /tmp/smoke.smv >/tmp/smoke.log; grep 'is true' /tmp/smoke.log; rm /tmp/smoke.smv /tmp/smoke.log
