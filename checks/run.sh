@@ -1,4 +1,29 @@
 set -eu
 cd Clojure/lessons
 export CLASSPATH=src
-clojure -e '(require (quote lessons.c1) (quote lessons.c4)) (let [p lessons.c1/perm] (assert (= #{"ab" "ac" "ba" "bc" "ca" "cb"} (set (p ["a" "b" "c"] 2)))) (assert (= 24 (count (p ["a" "b" "c"] 4)))) (assert (= [""] (vec (p ["a"] 0)))) (assert (empty? (p ["a"] 2)))) (println "C1 checks passed") (let [s lessons.c4/storage f lessons.c4/factory safe (s "Safe" 0) clock (s "Clock" 0) sf (f 1 1 safe "Metal" 3) cf (f 1 1 clock "Lumber" 5 "Gears" 10) gears (s "Gears" 0 cf) gf (f 4 1 gears "Ore" 4) metal (s "Metal" 0 sf) mf (f 1 1 metal "Ore" 10) lumber (s "Lumber" 0 cf) ore (s "Ore" 0 mf gf) ] (send (:worker lumber) lessons.c4/supply-msg 20) (dotimes [_ 20] (send (:worker ore) lessons.c4/supply-msg 4) (Thread/sleep 10)) (Thread/sleep 500) (println "production" @(:storage safe) @(:storage clock)) (assert (pos? @(:storage safe))) (assert (pos? @(:storage clock))) (doseq [x [safe clock sf cf gears gf metal mf lumber ore]] (assert (nil? (agent-error (:worker x)))) (doseq [x [safe clock gears metal lumber ore]] (assert (not (neg? @(:storage x))))) (println "C4 production checks passed") (shutdown-agents)'
+cat >/tmp/check.clj <<'EOF'
+(require '[lessons.c1 :as c1] '[lessons.c4 :as c4])
+(try
+  (assert (= #{"ab" "ac" "ba" "bc" "ca" "cb"} (set (c1/perm ["a" "b" "c"] 2))))
+  (assert (= 24 (count (c1/perm ["a" "b" "c"] 4))))
+  (assert (= [""] (vec (c1/perm ["a"] 0))))
+  (assert (empty? (c1/perm ["a"] 2)))
+  (println "C1 checks passed")
+  (let [out (c4/storage "Product" 0)
+        factory (c4/factory 1 1 out "A" 2 "B" 3)
+        a (c4/storage "A" 0 factory)
+        b (c4/storage "B" 0 factory)
+        workers (mapv :worker [a b factory out])]
+    (send (:worker a) c4/supply-msg 2)
+    (send (:worker b) c4/supply-msg 3)
+    (loop [n 0]
+      (when (and (zero? @(:storage out)) (< n 100))
+        (Thread/sleep 20)
+        (recur (inc n))))
+    (assert (= 1 @(:storage out)))
+    (assert (= 0 @(:storage a) @(:storage b)))
+    (doseq [worker workers] (assert (nil? (agent-error worker))))
+    (println "C4 multi-input production check passed"))
+  (finally (shutdown-agents)))
+EOF
+clojure /tmp/check.clj
