@@ -1,0 +1,31 @@
+name: DB Fiddle adapter smoke test
+on:
+  push:
+    branches: ['probe/db-fiddle-adapter']
+    paths: ['.github/workflows/db-fiddle-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch and verify revision files
+        run: |
+          set -eu
+          python3 runner/fetch_db_fiddle.py https://www.db-fiddle.com/f/75RcsZo9TXnX3ut7Fz5AeP/8 --out "$RUNNER_TEMP/fiddle-example"
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "fiddle-example"
+          m = json.loads((p/"metadata.json").read_text())
+          assert m["revision"] == 8
+          for name in ("schema","query"):
+              assert hashlib.sha256((p/(name+".sql")).read_bytes()).hexdigest() == m[name+"_sha256"]
+          print("Revision identity and exact SQL bytes verified")
+          PY
+          python3 runner/fetch_db_fiddle.py https://www.db-fiddle.com/f/hraQprjNephK1aS5ipWtYK/1 --out "$RUNNER_TEMP/fiddle-a"
+          python3 runner/fetch_db_fiddle.py https://www.db-fiddle.com/f/e6ffukMTfpuKUyqB6DS1Rp/1 --out "$RUNNER_TEMP/fiddle-b"
