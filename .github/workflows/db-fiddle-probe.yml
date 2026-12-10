@@ -1,0 +1,35 @@
+name: DB Fiddle API probe
+on:
+  push:
+    branches: ['probe/db-fiddle-api']
+    paths: ['.github/workflows/db-fiddle-probe.yml']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Fetch public revision metadata
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse
+          refs = [('75RcsZo9TXnX3ut7Fz5AeP', 8)]
+          def shape(obj, depth=0):
+              if depth >= 7:
+                  return type(obj).__name__
+              if isinstance(obj, dict):
+                  return {k: shape(v, depth+1) for k,v in obj.items()}
+              if isinstance(obj, list):
+                  return {'count': len(obj), 'first': shape(obj[0],depth+1) if obj else None}
+              if isinstance(obj, str):
+                  return {'type':'string','length':len(obj)}
+              return type(obj).__name__
+          for fiddle, rev in refs:
+              url = 'https://prod-api.db-fiddle.com/v1/revisions?' + urllib.parse.urlencode({'fiddle':fiddle,'include':'fiddle','revisionNum':rev})
+              req = urllib.request.Request(url, headers={'Accept':'application/json','Origin':'https://www.db-fiddle.com','User-Agent':'homework-runner/1.0'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  raw = r.read(2_000_001)
+                  if len(raw)>2_000_000: raise ValueError('response too large')
+                  print('HTTP',r.status,'content-type',r.headers.get('Content-Type'))
+                  print(json.dumps(shape(json.loads(raw)), ensure_ascii=True,indent=2))
+          PY
