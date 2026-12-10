@@ -1,9 +1,9 @@
 set -eu
 java -version
-mkdir -p /tmp/classes
+mkdir -p /tmp/classes target
 find src/main/java src/test/java -name '*.java' >/tmp/sources
 javac -encoding UTF-8 -cp '/usr/share/java/*' -d /tmp/classes @/tmp/sources
-java -jar /usr/share/java/junit-platform-console-standalone.jar --class-path "/tmp/classes:/usr/share/java/asm.jar" --scan-class-path --details summary
+java -jar /usr/share/java/junit-platform-console-standalone.jar --class-path "/tmp/classes:/usr/share/java/asm.jar" --scan-class-path --details summary || echo AUTHOR_TEST_FAILURE
 cat >/tmp/Probe.java <<'EOF'
 import Compiler.FunnyCompiler;
 import JVM.JVMGenerator;
