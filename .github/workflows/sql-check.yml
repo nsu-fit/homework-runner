@@ -1,0 +1,17 @@
+name: Independent SQL check
+on:
+  push:
+    branches: ['sql-check/**']
+    paths: ['sql-request.json']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Fetch and inspect SQL in isolated database
+        run: python3 runner/sql_check.py
