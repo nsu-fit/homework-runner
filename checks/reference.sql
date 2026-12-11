@@ -12,3 +12,6 @@ SELECT 'weddings_without_bookings',COUNT(*) FROM wedding w WHERE NOT EXISTS (SEL
 SELECT 'budget_overrun_groups_including_all_statuses',COUNT(*) FROM (SELECT w.wedding_id FROM wedding w JOIN booking b ON b.wedding_id=w.wedding_id GROUP BY w.wedding_id,w.budget HAVING SUM(b.quantity*b.unit_price)>w.budget) q;
 SELECT 'large_venues',COUNT(*) FROM venue WHERE capacity>=100;
 SELECT 'status_group_sizes',COUNT(*) FROM booking GROUP BY booking_status ORDER BY COUNT(*);
+SELECT 'completed_bookings',COUNT(*),COUNT(DISTINCT s.contractor_id) FROM booking b JOIN service s ON b.service_id=s.service_id WHERE b.booking_status='Выполнена';
+SELECT 'confirmed_or_completed_over_budget',COUNT(*) FROM (SELECT w.wedding_id FROM wedding w JOIN booking b ON w.wedding_id=b.wedding_id WHERE b.booking_status IN ('Подтверждена','Выполнена') GROUP BY w.wedding_id,w.budget HAVING SUM(b.quantity*b.unit_price)>w.budget) q;
+SELECT 'venues_without_weddings',COUNT(*) FROM venue v WHERE NOT EXISTS (SELECT 1 FROM wedding w WHERE w.venue_id=v.venue_id);
