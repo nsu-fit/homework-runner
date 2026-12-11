@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as d:
         schema = subprocess.check_output(["git","-C",str(git),"show",sha+":"+path]).decode("utf-8")
         query = ""
         meta = {"repository":repo,"commit":sha,"path":path,"engine":"pgsql","engine_version":str(req["engine_version"])}
-    if meta["engine"] != "pgsql" or meta["engine_version"] not in {"18"}:
+    if (meta["engine"], meta["engine_version"]) not in {("pgsql","18"),("mysql","9")}:
         raise ValueError("Unsupported database engine/version: "+str(meta["engine"])+" "+str(meta["engine_version"]))
     if len(schema.encode())+len(query.encode())>2_000_000:
         raise ValueError("SQL exceeds size limit")
@@ -40,6 +40,13 @@ with tempfile.TemporaryDirectory() as d:
            "--user","postgres","-e","HOME=/tmp","-v",str(src)+":/submission:ro",
            "-v",str(root/"runner"/"inspect_pg.sh")+":/inspect_pg.sh:ro",
            "--entrypoint","/bin/bash","postgres:18","/inspect_pg.sh"]
+    if meta["engine"] == "mysql":
+        cmd = ["docker","run","--name","isolated-sql","--rm","--network=none","--cap-drop=ALL",
+               "--security-opt=no-new-privileges","--memory=2g","--cpus=2","--pids-limit=256",
+               "--read-only","--tmpfs","/tmp:rw,exec,size=1g,mode=1777","--tmpfs","/var/lib/mysql:rw,size=64m,mode=1777",
+               "--user","mysql","-e","HOME=/tmp","-v",str(src)+":/submission:ro",
+               "-v",str(root/"runner"/"inspect_mysql.sh")+":/inspect_mysql.sh:ro",
+               "--entrypoint","/bin/bash","mysql:9","/inspect_mysql.sh"]
     try:
         # Keep student rows and raw error messages out of public logs.
         p = subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240)
