@@ -1,0 +1,14 @@
+SELECT 'wedding_clients_organizers_venues_dates',COUNT(DISTINCT client_id),COUNT(DISTINCT organizer_id),COUNT(DISTINCT venue_id),COUNT(DISTINCT wedding_date) FROM wedding;
+SELECT 'weddings_without_venue',COUNT(*) FROM wedding WHERE venue_id IS NULL;
+SELECT 'weddings_above_venue_capacity',COUNT(*) FROM wedding w JOIN venue v ON w.venue_id=v.venue_id WHERE w.guest_count>v.capacity;
+SELECT 'venue_date_collision_groups',COUNT(*) FROM (SELECT venue_id,wedding_date FROM wedding WHERE venue_id IS NOT NULL GROUP BY venue_id,wedding_date HAVING COUNT(*)>1) q;
+SELECT 'organizer_date_collision_groups',COUNT(*) FROM (SELECT organizer_id,wedding_date FROM wedding GROUP BY organizer_id,wedding_date HAVING COUNT(*)>1) q;
+SELECT 'booking_distinct_weddings_services_statuses',COUNT(DISTINCT wedding_id),COUNT(DISTINCT service_id),COUNT(DISTINCT booking_status) FROM booking;
+SELECT 'bookings_below_cost',COUNT(*) FROM booking b JOIN service s ON b.service_id=s.service_id WHERE b.unit_price<s.cost_price;
+SELECT 'orphan_weddings',COUNT(*) FROM wedding w LEFT JOIN client c ON w.client_id=c.client_id LEFT JOIN organizer o ON w.organizer_id=o.organizer_id LEFT JOIN venue v ON w.venue_id=v.venue_id WHERE c.client_id IS NULL OR o.organizer_id IS NULL OR (w.venue_id IS NOT NULL AND v.venue_id IS NULL);
+SELECT 'orphan_bookings',COUNT(*) FROM booking b LEFT JOIN wedding w ON b.wedding_id=w.wedding_id LEFT JOIN service s ON b.service_id=s.service_id WHERE w.wedding_id IS NULL OR s.service_id IS NULL;
+SELECT 'orphan_services',COUNT(*) FROM service s LEFT JOIN contractor c ON s.contractor_id=c.contractor_id WHERE c.contractor_id IS NULL;
+SELECT 'weddings_without_bookings',COUNT(*) FROM wedding w WHERE NOT EXISTS (SELECT 1 FROM booking b WHERE b.wedding_id=w.wedding_id);
+SELECT 'budget_overrun_groups_including_all_statuses',COUNT(*) FROM (SELECT w.wedding_id FROM wedding w JOIN booking b ON b.wedding_id=w.wedding_id GROUP BY w.wedding_id,w.budget HAVING SUM(b.quantity*b.unit_price)>w.budget) q;
+SELECT 'large_venues',COUNT(*) FROM venue WHERE capacity>=100;
+SELECT 'status_group_sizes',COUNT(*) FROM booking GROUP BY booking_status ORDER BY COUNT(*);
