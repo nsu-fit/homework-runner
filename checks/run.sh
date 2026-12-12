@@ -1,0 +1,5 @@
+set -eu
+cd Clojure
+export CLASSPATH=src:test
+clojure -e '(require (quote tasks.c4-test) (quote tasks.c4) (quote clojure.test)) (let [r (clojure.test/run-tests (quote tasks.c4-test))] (when (pos? (+ (:fail r) (:error r))) (System/exit 1))) (let [s (tasks.c4/storage "out" 0) f (tasks.c4/factory 1 0 s "ore" 2) ore (atom 10 :validator #(>= % 0))] (send (:worker f) tasks.c4/notify-msg "ore" ore 10) (await (:worker f)) (await (:worker s)) (println "single delivery of 10, cost 2: products" @(:storage s) "remaining" @ore)) (shutdown-agents)'
+clojure -e '(require (quote tasks.c4)) (tasks.c4/start) (Thread/sleep 72000) (println "FINAL SAFE" @(:storage tasks.c4/safe-storage) "CLOCK" @(:storage tasks.c4/cuckoo-clock-storage)) (println "AGENT ERRORS" (map #(agent-error (:worker %)) [tasks.c4/safe-factory tasks.c4/cuckoo-clock-factory tasks.c4/gears-factory tasks.c4/metal-factory tasks.c4/ore-storage])) (System/exit 0)'
