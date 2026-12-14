@@ -80,3 +80,9 @@ done
 if cmp -s /tmp/expected /tmp/SYNTHETIC.out; then echo ALL_SYNTHETIC_PASS; fi
 # Count statement categories without revealing text.
 grep -Eic '^[[:space:]]*create[[:space:]]+(unique[[:space:]]+)?index' /submission/query.sql || true
+
+# Only expose ordinal IDs for known synthetic tokens, not arbitrary fields.
+awk -F '\t' '
+BEGIN {split("Empty E 150 100.00 Alpha A 120 200.00 C 130 Beta B 100 C1 50.00 C2 C3 30.00 12 2026-01-12 80 14 2026-01-14 10 2026-01-10 90 NULL 0 Small D C4 C5 20.00",a," "); for(i in a)ok[a[i]]=1}
+{ s=""; for(i=1;i<=NF;i++){v=$i; if(v in ok)s=s " [" v "]";else if(v ~ /^[0-9]+[.]0+$/ && (int(v) in ok))s=s " [" int(v) "]";else s=s " [OTHER]"} print "SYNTHETIC_KNOWN",s }
+' /tmp/SYNTHETIC.out
