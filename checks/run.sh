@@ -22,3 +22,10 @@ EOF
 for f in /tmp/branch.funny /tmp/constant.funny /tmp/loop.funny; do
 echo "TEST $f"; java -cp '/tmp/classes:/usr/share/java/*' tvdsl.hw4.Main "$f" --opt
 done
+cat >/tmp/collision.funny <<'EOF'
+main() returns r:int uses t0:int { t0=7; r=1+2; r=r+t0; }
+EOF
+cat >/tmp/div.funny <<'EOF'
+main(x:int) returns r:int { r=(7/x)*0; }
+EOF
+for f in /tmp/collision.funny /tmp/div.funny; do echo "TEST $f"; java -cp '/tmp/classes:/usr/share/java/*' tvdsl.hw4.Main "$f" --opt; done
