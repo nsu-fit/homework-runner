@@ -5,7 +5,7 @@ cd 'Homework 18.11.2026'
 mkdir -p /tmp/compiler /tmp/check
 printf '#!/bin/sh\nexec /usr/bin/ghc -dynamic "$@"\n' >/tmp/compiler/ghc
 chmod +x /tmp/compiler/ghc
-PATH=/tmp/compiler:$PATH bash run_tests.sh
+PATH=/tmp/compiler:$PATH bash run_tests.sh || echo AUTHOR_TESTS_FAILED
 ghc -dynamic -outputdir /tmp/b4 -o /tmp/task4 task4.hs
 cd /tmp/check
 cat >L1.html <<'EOF'
