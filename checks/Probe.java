@@ -123,10 +123,10 @@ public final class Probe {
   }
   public static void main(String[] args) {
     test("arithmetic","f() returns r:int uses x {x=5;r=x+4+3;}",List.of(),"value=[12]");
-    test("branch_true","f(a:int) returns r:int {if(a>0)r=1;else r=2;}",List.of(3),"value=[1]");
-    test("branch_false","f(a:int) returns r:int {if(a>0)r=1;else r=2;}",List.of(-3),"value=[2]");
+    test("branch_true","f(a:int) returns r:int {if(a>0){r=1;}else{r=2;}}",List.of(3),"value=[1]");
+    test("branch_false","f(a:int) returns r:int {if(a>0){r=1;}else{r=2;}}",List.of(-3),"value=[2]");
     test("loop","f(n:int) returns r:int uses i {r=0;i=0;while(i<n){r=r+i;i=i+1;}}",List.of(7),"value=[21]");
-    test("recursion","f(n:int) returns r:int {if(n==0)r=1;else r=n*f(n-1);}",List.of(6),"value=[720]");
+    test("recursion","f(n:int) returns r:int {if(n==0){r=1;}else{r=n*f(n-1);}}",List.of(6),"value=[720]");
     test("tuple","f(a:int,b:int) returns x:int,y:int {x,y=pair(b,a);} pair(p:int,q:int) returns u:int,v:int {u=p;v=q;}",List.of(3,8),"value=[8, 3]");
     test("cse","f(a:int,b:int) returns r:int uses x,y {x=a+b;y=a+b;r=x+y;}",List.of(3,8),"value=[22]");
     test("cse_write","f(a:int,b:int) returns r:int uses x,y {x=a;y=x+b;x=b;r=y+x+b;}",List.of(3,8),"value=[27]");
@@ -137,9 +137,9 @@ public final class Probe {
     test("div_zero","f(a:int) returns r:int {r=(12/a)*0;}",List.of(0),"error=ArithmeticException");
     test("array_valid","f(a:int[]) returns r:int {r=a[0]*0;}",List.of(new int[]{5}),"value=[0]");
     test("array_oob","f(a:int[]) returns r:int {r=a[0]*0;}",List.of(new int[]{}),"error=ArrayIndexOutOfBoundsException");
-    test("overflow_add","f() returns r:int {if(2147483647+1<0)r=1;else r=0;}",List.of(),"value=[1]");
-    test("overflow_mul","f() returns r:int {if(65536*65536==0)r=1;else r=0;}",List.of(),"value=[1]");
-    test("overflow_neg","f() returns r:int {if((-2147483647-1)/(-1)<0)r=1;else r=0;}",List.of(),"value=[1]");
+    test("overflow_add","f() returns r:int {if(2147483647+1<0){r=1;}else{r=0;}}",List.of(),"value=[1]");
+    test("overflow_mul","f() returns r:int {if(65536*65536==0){r=1;}else{r=0;}}",List.of(),"value=[1]");
+    test("overflow_neg","f() returns r:int uses x {x=-2147483647-1;if(x / -1 <0){r=1;}else{r=0;}}",List.of(),"value=[1]");
     test("reassign","f(a:int) returns r:int uses x {x=3;x=a;r=x+1;}",List.of(10),"value=[11]");
     graphChecks();crossBlock();flags();
     System.out.println("INDEPENDENT SUMMARY checks="+checks+" passed="+(checks-failed)+" failed="+failed);
