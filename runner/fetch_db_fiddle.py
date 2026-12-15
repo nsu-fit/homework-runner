@@ -36,7 +36,7 @@ def fetch_revision(url):
     if a.get("private") is not False:
         raise ValueError("Not a public revision")
     c = a["content"]
-    schema, query = c["schema"], c["query"]
+    schema, query = c["schema"], c.get("query", "")
     if not all(isinstance(s, str) for s in (schema, query, a["engine"], a["engineVersion"])):
         raise ValueError("Unexpected field type")
     meta = {"source": url, "fiddle": fiddle, "revision": rev, "engine": a["engine"], "engine_version": a["engineVersion"]}
