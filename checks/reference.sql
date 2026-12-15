@@ -1,0 +1,11 @@
+SELECT 'wrong_hall='||count(*) FROM "Билет" b JOIN "Место_в_зале" m USING ("id_места") JOIN "Представление" p USING ("id_представления") WHERE m."id_зала"<>p."id_зала";
+SELECT 'same_hall_overlap='||count(*) FROM "Представление" p JOIN "Представление" q ON p."id_зала"=q."id_зала" AND p."id_представления"<q."id_представления" JOIN "Спектакль" s ON s."id_спектакля"=p."id_спектакля" JOIN "Спектакль" t ON t."id_спектакля"=q."id_спектакля" WHERE p."Дата"+p."Время"<q."Дата"+q."Время"+t."Продолжительность"*interval '1 minute' AND q."Дата"+q."Время"<p."Дата"+p."Время"+s."Продолжительность"*interval '1 minute';
+SELECT 'ticket_status='||"Статус"::text||':'||count(*) FROM "Билет" GROUP BY "Статус" ORDER BY "Статус";
+SELECT 'show_status='||"Статус"::text||':'||count(*) FROM "Представление" GROUP BY "Статус" ORDER BY "Статус";
+SELECT 'tickets_le_1000='||count(*) FROM "Билет" WHERE "Цена"<=1000;
+SELECT 'tickets_le_2000='||count(*) FROM "Билет" WHERE "Цена"<=2000;
+SELECT 'spectacles_with_tickets='||count(DISTINCT p."id_спектакля") FROM "Представление" p JOIN "Билет" b USING("id_представления");
+SELECT 'shows_without_tickets='||count(*) FROM "Представление" p WHERE NOT EXISTS(SELECT 1 FROM "Билет" b WHERE b."id_представления"=p."id_представления");
+SELECT 'halls_without_shows='||count(*) FROM "Зал" z WHERE NOT EXISTS(SELECT 1 FROM "Представление" p WHERE p."id_зала"=z."id_зала");
+SELECT 'mentoring_younger='||count(*) FROM "Наставничество" n JOIN "Актер" a ON a."id_актера"=n."id_наставника" JOIN "Актер" b ON b."id_актера"=n."id_ученика" WHERE a."Дата_рождения">b."Дата_рождения";
+SELECT 'future_births='||count(*) FROM "Актер" WHERE "Дата_рождения">CURRENT_DATE;
