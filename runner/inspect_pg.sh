@@ -50,7 +50,7 @@ fi
 
 # Compare only fabricated fixtures. Never print submitted SQL or actual result rows.
 if psql -X -A -F "$(printf '\t')" -P null=__NULL__ -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f /submission/query.sql >/tmp/original.tsv 2>/tmp/original.err; then
-  awk '/^\([0-9]+ rows?\)$/{print "ORIGINAL_RESULT_COUNT " $2}' /tmp/original.tsv
+  awk '/^\([0-9]+ rows?\)$/{print "ORIGINAL_RESULT_COUNT " substr($1,2)}' /tmp/original.tsv
 else echo ORIGINAL_DIAGNOSTIC_FAILED; exit 13; fi
 if ! psql -X -At -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate >/tmp/fixture.out 2>/tmp/fixture.err <<'FIXTURE'
 SELECT 'ORIGINAL_EXPECTED_COUNTS '||count(*)||' 3 '||(SELECT count(*) FROM employee) FROM material WHERE price_per_unit<=500 AND quantity_in_stock>0;
