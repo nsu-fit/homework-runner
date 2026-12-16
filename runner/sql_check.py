@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory() as d:
     if len(schema.encode())+len(query.encode())>2_000_000:
         raise ValueError("SQL exceeds size limit")
     print(json.dumps(meta,ensure_ascii=True),flush=True)
+    if not schema.strip() and re.match(r"\s*CREATE\s+TABLE", query, re.I):
+        print("DDL and population were submitted in query panel; execute unchanged as one schema script", flush=True)
+        schema, query = query, ""
     (src/"schema.sql").write_text(schema,encoding="utf-8")
     (src/"query.sql").write_text(query,encoding="utf-8")
     # Optional independent instructor SQL, never taken from the submission.
