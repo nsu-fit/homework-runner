@@ -54,6 +54,7 @@ if psql -X -A -F "$(printf '\t')" -P null=__NULL__ -v ON_ERROR_STOP=1 -v VERBOSI
 else echo ORIGINAL_DIAGNOSTIC_FAILED; exit 13; fi
 if ! psql -X -At -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate >/tmp/fixture.out 2>/tmp/fixture.err <<'FIXTURE'
 SELECT 'ORIGINAL_EXPECTED_COUNTS '||count(*)||' 3' FROM products WHERE selling_price<=500 AND selling_price>cost_price;
+SELECT 'ORIGINAL_Q3_ELIGIBLE '||count(*) FROM (SELECT c.courier_id,c.vehicle_type,avg(extract(epoch from (d.delivered_at-o.creation_time))/60) av FROM couriers c JOIN deliveries d USING(courier_id) JOIN orders o USING(order_id) WHERE o.status='delivered' AND d.delivered_at IS NOT NULL GROUP BY c.courier_id,c.vehicle_type) x WHERE av<(SELECT avg(extract(epoch from (d.delivered_at-o.creation_time))/60) FROM couriers c JOIN deliveries d USING(courier_id) JOIN orders o USING(order_id) WHERE o.status='delivered' AND d.delivered_at IS NOT NULL AND c.vehicle_type=x.vehicle_type);
 TRUNCATE courier_actions,couriers,deliveries,order_items,orders,products,user_actions,users CASCADE;
 INSERT INTO users(user_id,registration_date,city) OVERRIDING SYSTEM VALUE VALUES (901,'2025-01-01','X');
 INSERT INTO couriers(courier_id,hire_date,vehicle_type,employment_status) OVERRIDING SYSTEM VALUE VALUES (901,'2025-01-01','bike','active'),(902,'2025-01-01','bike','active'),(903,'2025-01-01','bike','active'),(904,'2025-01-01','car','active'),(905,'2025-01-01','car','active'),(906,'2025-01-01','car','active');
@@ -63,7 +64,7 @@ INSERT INTO deliveries(delivery_id,order_id,courier_id,courier_payment,other_del
 INSERT INTO order_items VALUES (901,901,2,100,50),(902,901,1,150,50),(903,902,4,100,50),(904,903,3,200,100),(905,904,1,200,100),(906,904,1,100,100),(907,906,1,100,100),(908,906,1,100,100),(909,905,20,500,0),(910,905,20,500,0);
 FIXTURE
 then echo FIXTURE_SETUP_FAILED; grep -Eo 'ERROR:[[:space:]]+[0-9A-Z]{5}' /tmp/fixture.err | head -10 || true; exit 14; fi
-grep '^ORIGINAL_EXPECTED_COUNTS ' /tmp/fixture.out || true
+grep -E '^ORIGINAL_(EXPECTED_COUNTS|Q3_ELIGIBLE) ' /tmp/fixture.out || true
 if ! psql -X -A -F "$(printf '\t')" -P null=__NULL__ -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f /submission/query.sql >/tmp/synthetic.tsv 2>/tmp/synthetic.err; then echo SYNTHETIC_QUERY_FAILED; grep -Eo ':[0-9]+: (ERROR|FATAL):[[:space:]]+[0-9A-Z]{5}' /tmp/synthetic.err | head -10 || true; exit 15; fi
 cat >/tmp/expected <<'EXPECTED'
 F 450 100 350
