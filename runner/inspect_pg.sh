@@ -89,7 +89,7 @@ FNR==NR {if ($0=="---") {eg++;next} ex[eg]=ex[eg] norm($0) "\n";en[eg]++;next}
 !active && index($0,"\t") {active=1; next}
 active && /^\([0-9]+ rows?\)$/ {
   printf "SYNTHETIC_RESULT %d rows=%d expected=%d exact=%s\n",g+1,count,en[g],(actual==ex[g]?"true":"false")
-  if(actual!=ex[g])bad=1
+  if(actual!=ex[g]){bad=1; n=split(actual, ar, "\n"); for(k=1;k<n;k++){s=ar[k]; if(s ~ /^([A-E]|__NULL__|0|1|2|3|5|8|9|50|100|150|200|901|902|903|904|905|1000|3000)( ([A-E]|__NULL__|0|1|2|3|5|8|9|50|100|150|200|901|902|903|904|905|1000|3000))*$/) print "FIXTURE_TOKENS " s; else print "FIXTURE_ROW_REDACTED"}}
   active=0;actual="";count=0;g++;next
 }
 active {actual=actual norm($0) "\n";count++;next}
