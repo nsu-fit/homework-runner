@@ -44,3 +44,20 @@ if pathlib.Path("/submission/reference.sql").exists():
             if all(all(isinstance(x,(int,float,type(None))) for x in row) for row in rows):
                 print("REFERENCE",json.dumps(rows))
             else: print("REFERENCE nonnumeric output suppressed")
+
+# For SELECT-only query panels, log only count and digest of ordered results.
+import hashlib
+def result_check(label):
+    for i, stmt in enumerate(pathlib.Path("/submission/query.sql").read_text().split(";")):
+        if not stmt.strip(): continue
+        rows=db.execute(stmt).fetchmany(1000)
+        print("RESULT",label,i+1,len(rows),hashlib.sha256(json.dumps(rows,ensure_ascii=True).encode()).hexdigest(),flush=True)
+result_check("baseline")
+# Synthetic fixtures test inclusive bound, equal sums and no bookings.
+db.executescript("""
+INSERT INTO tour VALUES (99001,'Synthetic A','X','2027-01-01','2027-01-02',100000),(99002,'Synthetic B','X','2027-01-01','2027-01-02',100001);
+INSERT INTO manager (manager_id,last_name,first_name) VALUES (99001,'Synthetic','Empty'),(99002,'Synthetic','Tie');
+INSERT INTO client (client_id,last_name,first_name,manager_id) VALUES (99001,'Synthetic','One',99002),(99002,'Synthetic','Two',99002);
+INSERT INTO booking (booking_id,booking_date,tourists_count,total_price,status,client_id,tour_id) VALUES (99001,'2026-01-01',5,9000000,'synthetic',99001,99001),(99002,'2026-01-01',5,9000000,'synthetic',99002,99001);
+""")
+result_check("synthetic")
