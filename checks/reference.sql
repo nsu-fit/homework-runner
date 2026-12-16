@@ -1,0 +1,1 @@
+SELECT count(*) FROM tour WHERE price<=100000; SELECT count(*) FROM client WHERE client_id IN (SELECT client_id FROM booking); SELECT count(*) FROM manager; SELECT count(*) FROM manager WHERE manager_id NOT IN (SELECT c.manager_id FROM client c JOIN booking b USING(client_id));
