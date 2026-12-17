@@ -1,2 +1,2 @@
-FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y spin gcc z3 python3 && rm -rf /var/lib/apt/lists/*
+FROM eclipse-temurin:21-jdk
+RUN apt-get update && apt-get install -y --no-install-recommends spin gcc z3 python3 && rm -rf /var/lib/apt/lists/*
