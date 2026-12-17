@@ -1,0 +1,10 @@
+SELECT 'visits_before_birth '||count(*) FROM "Приём" p JOIN "Животное" a USING ("Животноеid") WHERE p."Дата и время"::date<a."Дата рождения";
+SELECT 'visit_without_services '||count(*) FROM "Приём" p WHERE NOT EXISTS (SELECT 1 FROM "Услуги_приёма" s WHERE s."Приёмid"=p."Приёмid");
+SELECT 'invalid_numeric '||( (SELECT count(*) FROM "Услуги_приёма" WHERE "Количество"<=0 OR "Цена"<0)+(SELECT count(*) FROM "Услуга" WHERE "Базовая цена"<0));
+SELECT 'service_prices_min_max '||min("Базовая цена")||' '||max("Базовая цена") FROM "Услуга";
+SELECT 'services_at_least_1000 '||count(*) FROM "Услуга" WHERE "Базовая цена">=1000;
+SELECT 'distinct_status '||count(DISTINCT "Статус") FROM "Приём";
+SELECT 'pets_without_visits '||count(*) FROM "Животное" a WHERE NOT EXISTS (SELECT 1 FROM "Приём" p WHERE p."Животноеid"=a."Животноеid");
+SELECT 'duplicate_vet_time '||count(*) FROM (SELECT "Ветеринарid","Дата и время" FROM "Приём" GROUP BY 1,2 HAVING count(*)>1) q;
+SELECT 'duplicate_animal_time '||count(*) FROM (SELECT "Животноеid","Дата и время" FROM "Приём" GROUP BY 1,2 HAVING count(*)>1) q;
+SELECT 'used_services '||count(DISTINCT "Услугаid") FROM "Услуги_приёма";
