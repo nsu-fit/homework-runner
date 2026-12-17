@@ -1,0 +1,6 @@
+SELECT 'orders_total_mismatch '||count(*) FROM (SELECT o.id_order FROM orders o LEFT JOIN order_items oi USING(id_order) LEFT JOIN confectionery_items i USING(id_item) GROUP BY o.id_order,o.total_amount HAVING o.total_amount<>COALESCE(SUM(oi.quantity*i.price),0)) x;
+SELECT 'orders_no_items '||count(*) FROM orders o WHERE NOT EXISTS(SELECT 1 FROM order_items i WHERE i.id_order=o.id_order);
+SELECT 'items_no_recipe '||count(*) FROM confectionery_items i WHERE NOT EXISTS(SELECT 1 FROM recipes r WHERE r.id_item=i.id_item);
+SELECT 'items_no_confectioner '||count(*) FROM confectionery_items i WHERE NOT EXISTS(SELECT 1 FROM confectioner_item r WHERE r.id_item=i.id_item);
+SELECT 'invalid_values '||( (SELECT count(*) FROM orders WHERE total_amount<0)+(SELECT count(*) FROM confectionery_items WHERE price<0)+(SELECT count(*) FROM order_items WHERE quantity<=0)+(SELECT count(*) FROM ingredients WHERE stock_quantity<0)+(SELECT count(*) FROM recipes WHERE amount_required<=0));
+SELECT 'order_status_groups '||count(DISTINCT order_status) FROM orders;
