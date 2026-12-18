@@ -36,7 +36,10 @@ while IFS= read -r tbl; do
   case "$tbl" in ''|*[!a-zA-Z0-9_]*) echo 'Unsupported table identifier for counts'; continue;; esac
   student_mysql -e "SELECT CONCAT('ROWS $tbl ',COUNT(*)) FROM \`$tbl\`;" 2>/tmp/count.err || { echo 'COUNT FAILED'; exit 13; }
 done </tmp/tables
-if test -s /submission/query.sql; then run_file QUERY /submission/query.sql || exit 11; fi
+if test -s /submission/query.sql; then
+ run_file QUERY /submission/query.sql || exit 11
+ awk -F '\t' 'BEGIN{stage=1} stage==1&&NF!=4{stage=2} stage==2&&NF==5{stage=3} stage==3&&NF!=5{stage=4} stage<=3{n[stage]++} END{for(i=1;i<=3;i++)print "Original rows q" i, n[i]+0}' /tmp/QUERY.out
+fi
 if test -f /submission/reference.sql; then
   run_file REFERENCE /submission/reference.sql || exit 12
   head -c 10000 /tmp/REFERENCE.out
