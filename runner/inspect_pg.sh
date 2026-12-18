@@ -35,6 +35,8 @@ ORDER BY n.nspname,c.relname LIMIT 150
 SQL
 if test -s /submission/query.sql; then
   run_file QUERY /submission/query.sql || exit 11
+  echo "Original result row counts:"
+  grep -E '^\([0-9]+ rows?\)
 fi
 if test -f /submission/reference.sql; then
   # Only instructor-authored reference queries with aggregate/assertion output.
@@ -46,4 +48,24 @@ if test -f /submission/reference.sql; then
     grep -Eo ':[0-9]+: (ERROR|FATAL):[[:space:]]+[0-9A-Z]{5}' /tmp/reference.err | head -20 || true
     exit 12
   fi
+fi
+ /tmp/QUERY.out || true
+fi
+if test -f /submission/reference.sql; then
+  # Only instructor-authored reference queries with aggregate/assertion output.
+  if psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -At -f /submission/reference.sql >/tmp/reference.out 2>/tmp/reference.err; then
+    echo "REFERENCE OK"
+    head -c 10000 /tmp/reference.out
+  else
+    echo "REFERENCE FAILED"
+    grep -Eo ':[0-9]+: (ERROR|FATAL):[[:space:]]+[0-9A-Z]{5}' /tmp/reference.err | head -20 || true
+    exit 12
+  fi
+fi
+
+# All original tables have been cleared by the instructor fixture. Only synthetic output is displayed.
+if test -f /submission/reference.sql; then
+  echo "SYNTHETIC RESULTS"
+  psql -X -v ON_ERROR_STOP=1 --csv -P null=__NULL__ -f /submission/query.sql >/tmp/synthetic.out 2>/tmp/synthetic.err || { echo "SYNTHETIC FAILED"; exit 13; }
+  head -c 10000 /tmp/synthetic.out
 fi
