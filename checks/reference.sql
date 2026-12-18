@@ -1,0 +1,8 @@
+SELECT 'ORIGINAL expected q1 rows '||count(*) FROM "Билет" WHERE "Цена"<=2000;
+SELECT 'ORIGINAL expected q3 rows '||count(*) FROM "Зал";
+TRUNCATE "Актер","Билет","Зал","Играет","Место_в_зале","Наставничество","Представление","Роль","Спектакль" CASCADE;
+INSERT INTO "Зал" SELECT i,(enum_range(NULL::"тип_зала"))[1] FROM generate_series(1,4) i;
+INSERT INTO "Спектакль"("id_спектакля","Название","Продолжительность") VALUES (1,'ShowA',100),(2,'ShowB',100),(3,'ShowC',100),(4,'ShowD',100),(5,'ShowE',100);
+INSERT INTO "Представление" SELECT x.i,x.s,x.h,x.d::date,x.t::time,CASE WHEN x.cancel THEN 'Отменено'::"статус_представления" ELSE (SELECT e FROM unnest(enum_range(NULL::"статус_представления")) e WHERE e::text<>'Отменено' LIMIT 1) END FROM (VALUES (10,1,1,'2026-01-01','10:00',false),(11,2,1,'2026-01-01','11:00',false),(12,5,1,'2026-01-02','10:00',true),(20,3,2,'2026-01-01','10:00',false),(21,4,2,'2026-01-02','10:00',false),(30,5,3,'2026-01-03','10:00',false)) x(i,s,h,d,t,cancel);
+INSERT INTO "Место_в_зале" SELECT h*100+i,h,1,i FROM generate_series(1,4) h CROSS JOIN generate_series(1,6) i;
+INSERT INTO "Билет" SELECT x.p,x.n,x.seat,x.price,CASE WHEN x.sold THEN 'Продан'::"статус_билета" ELSE (SELECT e FROM unnest(enum_range(NULL::"статус_билета")) e WHERE e::text<>'Продан' LIMIT 1) END FROM (VALUES (10,1,101,2000,true),(10,2,102,1000,true),(11,1,103,1500,true),(11,2,104,1500,true),(12,1,101,9999,true),(12,2,102,100,true),(20,1,201,3000,true),(21,1,201,2000,false),(30,1,301,100,false)) x(p,n,seat,price,sold);
