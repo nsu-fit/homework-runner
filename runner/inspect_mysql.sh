@@ -41,3 +41,10 @@ if test -f /submission/reference.sql; then
   run_file REFERENCE /submission/reference.sql || exit 12
   head -c 10000 /tmp/REFERENCE.out
 fi
+
+# Test data replaces all original rows, never print the original query results.
+if test -f /submission/reference.sql; then
+ echo "SYNTHETIC RESULTS"
+ student_mysql < /submission/query.sql >/tmp/synthetic.out 2>/tmp/synthetic.err || { echo "SYNTHETIC FAILED"; exit 13; }
+ head -c 10000 /tmp/synthetic.out
+fi
