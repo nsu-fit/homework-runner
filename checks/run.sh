@@ -1,7 +1,7 @@
 set -eu
 export GOCACHE=/tmp/gocache GOPATH=/tmp/go GOTOOLCHAIN=local
 sh runtime/build.sh
-go build -o /tmp/funnyc ./cmd/compiler
+go build -buildvcs=false -o /tmp/funnyc ./cmd/compiler
 cat > /tmp/independent.funny <<'EOF'
 triple(x: int) returns a: int, b: int, c: int {
   a = x;
