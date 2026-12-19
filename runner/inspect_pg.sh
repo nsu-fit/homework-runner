@@ -47,3 +47,24 @@ if test -f /submission/reference.sql; then
     exit 12
   fi
 fi
+
+if test -f /submission/part1.sql; then
+  verify_parts() {
+    local label="$1"
+    for i in 1 2 3; do
+      if psql -X -q -At -F '|' -P null=NULL -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f "/submission/part$i.sql" >"/tmp/part$i.out" 2>"/tmp/part$i.err"; then
+        echo "$label QUERY$i OK rows=$(wc -l <"/tmp/part$i.out") sha256=$(sha256sum "/tmp/part$i.out" | cut -d' ' -f1)"
+      else
+        echo "$label QUERY$i FAILED"; grep -Eo ':[0-9]+: (ERROR|FATAL):[[:space:]]+[0-9A-Z]{5}' "/tmp/part$i.err" || true
+        return 1
+      fi
+    done
+  }
+  verify_parts ORIGINAL || exit 20
+  run_file INDEXES /submission/part4.sql || exit 21
+  verify_parts INDEXED || exit 22
+  if test -f /submission/synthetic.sql; then
+    run_file SYNTHETIC /submission/synthetic.sql || exit 23
+    verify_parts SYNTHETIC || exit 24
+  fi
+fi
