@@ -22,6 +22,26 @@ with tempfile.TemporaryDirectory() as d:
         schema = subprocess.check_output(["git","-C",str(git),"show",sha+":"+path]).decode("utf-8")
         query = ""
         meta = {"repository":repo,"commit":sha,"path":path,"engine":"pgsql","engine_version":str(req["engine_version"])}
+    if "queries" in req:
+        qs = req["queries"]
+        repo2, sha2 = qs["repository"], qs["commit"]
+        assert re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo2)
+        assert re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", sha2)
+        git2 = Path(d) / "queries"
+        subprocess.run(["git","init","--object-format="+("sha256" if len(sha2)==64 else "sha1"),str(git2)],check=True)
+        subprocess.run(["git","-C",str(git2),"fetch","--depth=1","https://github.com/"+repo2+".git",sha2],check=True)
+        assert subprocess.check_output(["git","-C",str(git2),"rev-parse","FETCH_HEAD"],text=True).strip()==sha2
+        paths=qs["paths"]
+        assert len(paths)==4
+        for i,path2 in enumerate(paths):
+            assert re.fullmatch(r"[A-Za-z0-9_./-]+",path2) and ".." not in Path(path2).parts and not path2.startswith("/")
+            blob=subprocess.check_output(["git","-C",str(git2),"show",sha2+":"+path2])
+            assert len(blob)<200000
+            (src/("part"+str(i+1)+".sql")).write_bytes(blob)
+        meta["queries_commit"]=sha2
+        syn=root/"checks"/"synthetic.sql"
+        if syn.exists():
+            (src/"synthetic.sql").write_bytes(syn.read_bytes())
     if meta["engine"] != "pgsql" or meta["engine_version"] not in {"18"}:
         raise ValueError("Unsupported database engine/version: "+str(meta["engine"])+" "+str(meta["engine_version"]))
     if len(schema.encode())+len(query.encode())>2_000_000:
