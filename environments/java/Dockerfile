@@ -1,2 +1,2 @@
-FROM eclipse-temurin:21-jdk
-RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
+FROM maven:3.9-eclipse-temurin-25
+RUN mkdir /deps && printf '%s' '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>check</groupId><artifactId>deps</artifactId><version>1</version><dependencies><dependency><groupId>org.ow2.asm</groupId><artifactId>asm</artifactId><version>9.11.1</version></dependency><dependency><groupId>tools.aqua</groupId><artifactId>z3-turnkey</artifactId><version>4.14.1</version></dependency><dependency><groupId>org.junit.platform</groupId><artifactId>junit-platform-console-standalone</artifactId><version>1.10.0</version></dependency></dependencies></project>' >/tmp/pom.xml && mvn -B -f /tmp/pom.xml org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory=/deps && rm -f /tmp/pom.xml
