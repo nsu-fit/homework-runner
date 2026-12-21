@@ -18,6 +18,9 @@ run_file() {
   return 1
 }
 run_file SCHEMA /submission/schema.sql || exit 10
+if test -s /submission/query.sql; then
+  run_file QUERY /submission/query.sql || exit 11
+fi
 psql -X -v ON_ERROR_STOP=1 -At <<'SQL'
 SET search_path=pg_catalog;
 SELECT 'TABLE '||json_build_object('schema',n.nspname,'name',c.relname,'columns',
@@ -33,9 +36,6 @@ WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_sch
 ORDER BY n.nspname,c.relname LIMIT 150
 \gexec
 SQL
-if test -s /submission/query.sql; then
-  run_file QUERY /submission/query.sql || exit 11
-fi
 if test -f /submission/reference.sql; then
   # Only instructor-authored reference queries with aggregate/assertion output.
   if psql -X -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -At -f /submission/reference.sql >/tmp/reference.out 2>/tmp/reference.err; then
