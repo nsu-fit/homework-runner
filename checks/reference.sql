@@ -1,0 +1,11 @@
+SELECT 'invalid_lesson '||count(*) FROM lesson WHERE duration IS NULL OR duration<=0 OR lesson_date IS NULL OR start_time IS NULL;
+SELECT 'lesson_teacher_subject_mismatch '||count(*) FROM lesson l WHERE NOT EXISTS (SELECT 1 FROM teacher_subject ts WHERE ts.teacher_id=l.teacher_id AND ts.subject_id=l.subject_id);
+SELECT 'lesson_without_attendance '||count(*) FROM lesson l WHERE NOT EXISTS(SELECT 1 FROM attendance a WHERE a.lesson_id=l.lesson_id);
+SELECT 'student_before_birth '||count(*) FROM attendance a JOIN student s USING(student_id) JOIN lesson l USING(lesson_id) WHERE l.lesson_date<s.birth_date;
+SELECT 'teacher_before_hire '||count(*) FROM lesson l JOIN teacher t USING(teacher_id) WHERE l.lesson_date<t.hire_date;
+SELECT 'long_lessons '||count(*) FROM lesson WHERE duration>=60;
+SELECT 'subjects_with_lessons '||count(DISTINCT subject_id) FROM lesson;
+SELECT 'students_without_attendance '||count(*) FROM student s WHERE NOT EXISTS(SELECT 1 FROM attendance a WHERE a.student_id=s.student_id);
+SELECT 'duration_min_max '||min(duration)||' '||max(duration) FROM lesson;
+SELECT 'statuses_count '||count(DISTINCT status) FROM lesson;
+SELECT 'overlapping_teacher_start '||count(*) FROM (SELECT teacher_id,lesson_date,start_time FROM lesson GROUP BY 1,2,3 HAVING count(*)>1) q;
