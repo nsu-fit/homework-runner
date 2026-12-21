@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as d:
         schema = subprocess.check_output(["git","-C",str(git),"show",sha+":"+path]).decode("utf-8")
         query = ""
         meta = {"repository":repo,"commit":sha,"path":path,"engine":"pgsql","engine_version":str(req["engine_version"])}
-    if meta["engine"] != "pgsql" or meta["engine_version"] not in {"18"}:
+    if meta["engine"] != "pgsql" or meta["engine_version"] not in {"16","18"}:
         raise ValueError("Unsupported database engine/version: "+str(meta["engine"])+" "+str(meta["engine_version"]))
     if len(schema.encode())+len(query.encode())>2_000_000:
         raise ValueError("SQL exceeds size limit")
@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as d:
            "--read-only","--tmpfs","/tmp:rw,exec,size=1g,mode=1777","--tmpfs","/var/lib/postgresql:rw,size=64m",
            "--user","postgres","-e","HOME=/tmp","-v",str(src)+":/submission:ro",
            "-v",str(root/"runner"/"inspect_pg.sh")+":/inspect_pg.sh:ro",
-           "--entrypoint","/bin/bash","postgres:18","/inspect_pg.sh"]
+           "--entrypoint","/bin/bash","postgres:"+meta["engine_version"],"/inspect_pg.sh"]
     try:
         # Keep student rows and raw error messages out of public logs.
         p = subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=240)
