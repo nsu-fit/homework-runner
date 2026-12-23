@@ -47,3 +47,40 @@ if test -f /submission/reference.sql; then
     exit 12
   fi
 fi
+
+# Test only synthetic rows, never print row contents.
+cat >/tmp/fixture.sql <<'SYNTHETIC'
+BEGIN;
+CREATE TEMP TABLE opts AS SELECT
+(SELECT status FROM lesson WHERE status IS NOT NULL ORDER BY status LIMIT 1) AS status1,
+(SELECT status FROM lesson WHERE status IS NOT NULL ORDER BY status DESC LIMIT 1) AS status2,
+(SELECT lesson_format FROM lesson WHERE lesson_format IS NOT NULL LIMIT 1) AS fmt,
+(SELECT difficulty_level FROM subject WHERE difficulty_level IS NOT NULL LIMIT 1) AS difficulty;
+TRUNCATE attendance, lesson, teacher_subject, teacher, subject, student;
+INSERT INTO teacher(teacher_id,full_name,email,phone,hire_date)
+SELECT 1000+i,'T'||i,'t'||i||'@example.invalid','+7999000100'||i,DATE '2020-01-01' FROM generate_series(1,5) i;
+INSERT INTO subject(subject_id,name,description,difficulty_level)
+SELECT 2000+i,'S'||i,'Synthetic',COALESCE(difficulty,'Начальный') FROM generate_series(1,4) i CROSS JOIN opts;
+INSERT INTO student(student_id,full_name,birth_date,email,phone)
+SELECT 3000+i,'U'||i,DATE '2010-01-01','u'||i||'@example.invalid','+7999000200'||i FROM generate_series(1,4) i;
+INSERT INTO teacher_subject(teacher_id,subject_id) VALUES (1001,2001),(1002,2001),(1002,2002),(1003,2001),(1003,2002),(1004,2003);
+INSERT INTO lesson(lesson_id,teacher_id,subject_id,lesson_date,start_time,duration,status,lesson_format)
+SELECT id,t,s,dt::date,tm::time,d,COALESCE(CASE WHEN id%2=0 THEN status1 ELSE status2 END,'Запланировано'),COALESCE(fmt,'Очно')
+FROM (VALUES (4001,1001,2001,'2026-12-03','10:00',60),(4002,1002,2001,'2026-12-03','10:00',61),(4003,1001,2001,'2026-12-02','09:00',59),(4004,1002,2002,'2026-12-02','11:00',60),(4005,1003,2002,'2026-12-01','12:00',75),(4006,1003,2002,'2026-12-04','12:00',30),(4007,1004,2003,'2026-12-01','13:00',60),(4008,1003,2001,'2026-12-05','12:00',90)) v(id,t,s,dt,tm,d) CROSS JOIN opts;
+INSERT INTO attendance(student_id,lesson_id) VALUES (3001,4001),(3002,4001),(3001,4003),(3003,4002),(3004,4002),(3001,4004),(3001,4005),(3001,4006),(3002,4006),(3003,4008);
+\o /tmp/candidate.out
+\i /submission/query.sql
+\o
+ROLLBACK;
+SYNTHETIC
+cat >/tmp/expected.out <<'EXPECTED'
+4005|2026-12-01|12:00:00|75|T3|S2
+4007|2026-12-01|13:00:00|60|T4|S3
+4004|2026-12-02|11:00:00|60|T2|S2
+4001|2026-12-03|10:00:00|60|T1|S1
+4002|2026-12-03|10:00:00|61|T2|S1
+4008|2026-12-05|12:00:00|90|T3|S1
+EXPECTED
+if psql -X -qAt -F '|' -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -f /tmp/fixture.sql >/tmp/synthetic.log 2>/tmp/synthetic.err; then
+ if cmp -s /tmp/candidate.out /tmp/expected.out; then echo 'SYNTHETIC EXPECTED MATCH'; else echo 'SYNTHETIC MISMATCH'; wc -l </tmp/candidate.out; fi
+else echo 'SYNTHETIC SETUP OR QUERY FAILED'; grep -Eo ':[0-9]+: (ERROR|FATAL):[[:space:]]+[0-9A-Z]{5}' /tmp/synthetic.err | head -20 || true; fi
