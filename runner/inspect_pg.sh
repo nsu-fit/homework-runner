@@ -47,3 +47,10 @@ if test -f /submission/reference.sql; then
     exit 12
   fi
 fi
+
+# Aggregate integrity diagnostics, no row values.
+psql -X -qAt -v ON_ERROR_STOP=1 <<'DIAG'
+SELECT 'invalid_duration '||count(*) FROM lesson WHERE duration IS NULL OR duration<=0;
+SELECT 'missing_lesson_fields '||count(*) FROM lesson WHERE lesson_date IS NULL OR start_time IS NULL OR status IS NULL OR lesson_format IS NULL;
+SELECT 'unqualified_teacher '||count(*) FROM lesson l WHERE NOT EXISTS (SELECT 1 FROM teacher_subject ts WHERE ts.teacher_id=l.teacher_id AND ts.subject_id=l.subject_id);
+DIAG
