@@ -47,3 +47,30 @@ if test -f /submission/reference.sql; then
     exit 12
   fi
 fi
+
+# Public artificial fixture. No real records or reference SQL are logged.
+psql -X -q -v ON_ERROR_STOP=1 >/tmp/fixture.out 2>/tmp/fixture.err <<'SQL'
+TRUNCATE TABLE attendance,report,excursion,visitor,guide,route;
+INSERT INTO guide(guide_id,full_name,work_phone,hire_date) VALUES (101,'G1','0','2020-01-01');
+INSERT INTO route(route_id,route_name,duration_minutes,description) VALUES (101,'R1',60,NULL),(102,'R2',60,NULL),(103,'R3',60,NULL),(104,'R4',60,NULL),(105,'R5',60,NULL);
+INSERT INTO visitor(visitor_id,full_name,email,mobile_phone) SELECT i,'V'||i,'x'||i||'@example.org','0' FROM generate_series(101,106) i;
+INSERT INTO excursion(excursion_no,guide_id,route_id,excursion_date,start_time,max_participants,status) VALUES
+(101,101,101,'2026-01-02','09:00',20,'Проведена'),
+(102,101,101,'2026-01-02','09:00',20,'Проведена'),
+(103,101,102,'2026-01-01','10:00',20,'Проведена'),
+(104,101,103,'2026-01-03','12:00',20,'Отменена'),
+(105,101,103,'2026-01-02','08:00',20,'Проведена'),
+(106,101,104,'2026-01-02','07:00',20,'Проведена'),
+(107,101,105,'2026-01-02','06:00',20,'Проведена');
+INSERT INTO attendance(visitor_id,excursion_no) VALUES
+(101,101),(101,102),(101,104),(101,106),(102,101),(102,103),(103,103),(103,105),(104,105),(104,106),(106,104);
+SQL
+if ! psql -X -qAt -F '|' -P null='__NULL__' -v ON_ERROR_STOP=1 -f /submission/query.sql >/tmp/synthetic.out 2>/tmp/synthetic.err; then echo 'SYNTHETIC QUERY FAILED'; exit 21; fi
+cat >/tmp/expected <<'EXPECTED'
+101|R1|3
+102|R2|2
+103|R3|2
+EXPECTED
+if cmp -s /tmp/synthetic.out /tmp/expected; then echo 'SYNTHETIC EXACT MATCH'; else echo 'SYNTHETIC MISMATCH'; fi
+wc -l /tmp/synthetic.out /tmp/expected
+sha256sum /tmp/synthetic.out /tmp/expected
