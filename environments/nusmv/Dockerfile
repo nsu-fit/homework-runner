@@ -15,3 +15,5 @@ RUN set -eu; cd /tmp; \
     rm "$file" "$file.sha256sum"; \
     printf 'MODULE main\nVAR x : boolean;\nASSIGN init(x) := FALSE; next(x) := !x;\nCTLSPEC EF x\n' >/tmp/smoke.smv; \
     NuSMV /tmp/smoke.smv >/tmp/smoke.log; grep 'is true' /tmp/smoke.log; rm /tmp/smoke.smv /tmp/smoke.log
+
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jdk-headless && rm -rf /var/lib/apt/lists/*
