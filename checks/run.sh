@@ -52,3 +52,10 @@ run /tmp/array.funny array
 run /tmp/divzero.funny divzero
 run /tmp/badindex.funny badindex
 run /tmp/negative.funny negative
+
+cat >/tmp/pair.funny <<'EOF'
+pair(x:int) returns a:int,b:int {a=x;b=x+1;}
+main() returns r:int uses p:int,q:int {p,q=pair(3);r=p*10+q;}
+EOF
+run /tmp/pair.funny pair
+javap -classpath /tmp/pair Main
