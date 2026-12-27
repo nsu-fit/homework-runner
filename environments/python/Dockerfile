@@ -1,2 +1,2 @@
-FROM python:3.12-bookworm
-RUN pip install pytest z3-solver
+FROM eclipse-temurin:21-jdk
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && ln -sf /usr/bin/python3 /usr/local/bin/python && rm -rf /var/lib/apt/lists/*
