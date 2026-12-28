@@ -1,8 +1,9 @@
 set -eu
-export WINEPREFIX=/tmp/pfx WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='
+mkdir -m 700 /work/pfx /tmp/userhome
+export HOME=/tmp/userhome WINEPREFIX=/work/pfx WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='
 W=/usr/lib/wine/wine64
 /usr/lib/wine/wineserver64 -p200 || true
-$W cmd /c ver || true
+WINEDEBUG=fixme-all $W cmd /c ver || { df -h /work; exit 2; }
 make -s -j2 all test.exe CXX='x86_64-w64-mingw32-g++-posix -static' CXXFLAGS='-std=c++20 -O0' > build.log 2>&1 || { tail -30 build.log; exit 1; }
 $W test.exe > out 2>&1 || tail -20 out
 tail -6 out
@@ -42,6 +43,15 @@ cat > Dead.fun <<'END'
 function divz(x:int) returns r:int {r=(10/x)*0;}
 function outside(a:int[]) returns r:int {r=a[7]*0;}
 END
+cat > Nested.fun <<'END'
+function make(x:int) returns a:int[] {a[0]=x;}
+function use(x:int) returns r:int uses a:int[] {a=make(x); r=a[0];}
+END
+cat > Neg.fun <<'END'
+function negative(x:int) returns r:int {r=-1;}
+function clobber(x:int) returns r:int uses a:int,b:int,c:int {a=4; a,b,c=triple(x); r=a+1;}
+function triple(x:int) returns a:int,b:int,c:int {a=x; b=x+1; c=x+2;}
+END
 cat > Probe.java <<'END'
 import java.lang.reflect.*;
 class Probe {
@@ -61,7 +71,7 @@ class Probe {
  run("Cases","grow");run("Cases","copy",arr);System.out.println("original "+val(arr));run("Cases","branch",1,2,3,7);
  run("Cases","safe",0);run("Cases","divz",0);run("Cases","outside",arr);
  run("Mat","read", (Object)new ImmutableIntArray[]{arr});run("Mat","write",(Object)new ImmutableIntArray[]{arr});
- run("Core","sum",5);run("Core","grow");run("Core","unpack",5);
+ run("Nested","use",8);run("Neg","negative",5);run("Neg","clobber",5);run("Core","fact",5);run("Core","copy",arr);run("Core","triple",5);run("Core","sum",5);run("Core","grow");run("Core","unpack",5);
  run("Minus","sub",5);run("Minus","neg",5);
  run("Dead","divz",0);run("Dead","outside",arr);
  }} 
@@ -70,12 +80,12 @@ javac -cp /runtime.jar Probe.java
 for d in plain opt; do
  mkdir -p "$d"
  flag=""; if [ "$d" = opt ];then flag=-opt;fi
- for s in tests/epi.fun Cases.fun Mat.fun Core.fun Minus.fun Dead.fun; do
+ for s in tests/epi.fun Cases.fun Mat.fun Core.fun Minus.fun Dead.fun Nested.fun Neg.fun; do
   echo ">>> $d $s"
   $W compiler.exe "$s" -path="$d" -log $flag || echo "failed $?"
  done
- ls -l "$d"
+ ls -l "$d"; test -s "$d/epi.class"
  javac -cp "$d:/runtime.jar" -d "$d" tests/Driver.java && java -Xverify:all -cp "$d:/runtime.jar" Driver || true
  timeout 12 java -Xverify:all -cp "$d:.:/runtime.jar" Probe || true
- javap -c -cp "$d" Minus Dead || true
+ javap -c -cp "$d" Minus Dead Neg || true
 done
